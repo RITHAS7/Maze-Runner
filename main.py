@@ -119,7 +119,7 @@ epsilon = 1.0
 epsilon_min = 0.05
 epsilon_decay = 0.995
 
-q_table = np.zeros((maze.size,len(actions)))
+q_table = np.zeros((maze.size, len(actions)))
 
 episode_rewards = []
 episode_steps = []
@@ -164,4 +164,81 @@ for episode in range(episodes):
         print(f"Epsilon: {epsilon:.3f}")
 
     
-    print("Training Complete")
+print("Training Complete")
+
+
+
+position = start
+path = [position]
+total_reward = 0
+reached_goal = False
+
+for step_number in range(100):
+    state = position_to_state(position, maze)
+
+    action = choose_action(q_table, state, epsilon=0.0)
+
+    next_position, reward, done = step(
+        maze, position, action, goal
+    )
+
+    position = next_position
+    path.append(position)
+    total_reward += reward
+
+    if done:
+        reached_goal = True
+        break
+
+print("Reached goal:", reached_goal)
+print("Steps:", len(path) - 1)
+print("Total reward:", total_reward)
+print("Path:", path)
+
+import matplotlib.pyplot as plt
+
+rows = [position[0] for position in path]
+cols = [position[1] for position in path]
+
+fig, ax = plt.subplots(figsize=(6, 6))
+
+ax.imshow(maze, cmap="Greys", origin="upper")
+
+# Draw the agent's path
+ax.plot(cols, rows, marker="o", linewidth=2)
+
+# Mark start and goal
+ax.scatter(start[1], start[0], s=180, marker="s", label="Start")
+ax.scatter(goal[1], goal[0], s=180, marker="*", label="Goal")
+
+ax.set_xticks(range(maze.shape[1]))
+ax.set_yticks(range(maze.shape[0]))
+ax.set_xticks([x - 0.5 for x in range(1, maze.shape[1])], minor=True)
+ax.set_yticks([y - 0.5 for y in range(1, maze.shape[0])], minor=True)
+ax.grid(which="minor", linewidth=1)
+
+ax.set_title("Learned Q-learning Path")
+ax.legend()
+plt.show()
+
+
+
+window = 100
+
+average_rewards = [
+    np.mean(episode_rewards[i:i + window])
+    for i in range(
+        len(episode_rewards) - window + 1
+    )
+]
+
+plt.figure(figsize=(10, 5))
+
+plt.plot(average_rewards)
+
+plt.xlabel("Episode")
+plt.ylabel("Average reward")
+plt.title("Maze Runner: Learning Progress")
+
+plt.grid(True)
+plt.show()
