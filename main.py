@@ -204,10 +204,8 @@ fig, ax = plt.subplots(figsize=(6, 6))
 
 ax.imshow(maze, cmap="Greys", origin="upper")
 
-# Draw the agent's path
 ax.plot(cols, rows, marker="o", linewidth=2)
 
-# Mark start and goal
 ax.scatter(start[1], start[0], s=180, marker="s", label="Start")
 ax.scatter(goal[1], goal[0], s=180, marker="*", label="Goal")
 
@@ -242,3 +240,74 @@ plt.title("Maze Runner: Learning Progress")
 
 plt.grid(True)
 plt.show()
+
+def get_policy(q_table, maze):
+    policy = np.full(maze.shape, -1)
+
+    for row in range(maze.shape[0]):
+        for col in range(maze.shape[1]):
+
+            
+            if maze[row, col] == 1:
+                continue
+
+             if (row, col) == goal:
+                continue
+
+            state = position_to_state((row, col), maze)
+
+            
+            policy[row, col] = np.argmax(q_table[state])
+
+    return policy
+
+def visualize_policy(maze, policy, start, goal):
+
+    arrows = {
+        0: "↑",
+        1: "↓",
+        2: "←",
+        3: "→"
+    }
+
+    fig, ax = plt.subplots(figsize=(7, 7))
+
+    ax.imshow(maze, cmap="Greys", origin="upper")
+
+    for row in range(maze.shape[0]):
+        for col in range(maze.shape[1]):
+
+            if maze[row, col] == 1:
+                continue
+
+            if (row, col) == start:
+                label = "S"
+            elif (row, col) == goal:
+                label = "G"
+            else:
+                action = policy[row, col]
+                label = arrows.get(action, "?")
+
+            ax.text(
+                col, row, label,
+                ha="center",
+                va="center",
+                fontsize=20,
+                color="red"
+            )
+
+    ax.set_title("Learned Q-learning Policy")
+    ax.set_xticks(range(maze.shape[1]))
+    ax.set_yticks(range(maze.shape[0]))
+
+    plt.show()
+
+
+policy = get_policy(q_table, maze)
+
+print("Learned policy:")
+print(policy)
+
+
+visualize_policy(maze, policy, start, goal)
+
