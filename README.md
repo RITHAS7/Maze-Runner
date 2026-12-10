@@ -6,7 +6,7 @@ Maze Runner in python using q tables with numpy
 
 Clone the repository:
 
-    git clone YOUR_REPOSITORY_URL
+    git clone git@github.com:RITHAS7/Maze-Runner.git
 
 Navigate to the project:
 
