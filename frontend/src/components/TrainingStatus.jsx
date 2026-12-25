@@ -1,58 +1,17 @@
+import { AlertCircle, LoaderCircle } from "lucide-react";
 
-import {
-  Info,
-  LoaderCircle,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
-
-export default function TrainingStatus({
-  loading,
-  error,
-  results,
-}) {
-  let Icon = Info;
-  let message = "Design a maze and train your agent.";
-  let style =
-    "border-blue-500/20 bg-blue-500/5 text-blue-300";
-
-  if (loading) {
-    Icon = LoaderCircle;
-    message = "Training your Q-learning agent...";
-  } else if (error) {
-    Icon = AlertCircle;
-    message = error;
-    style =
-      "border-red-500/20 bg-red-500/5 text-red-300";
-  } else if (results) {
-    if (results.reached_goal) {
-      Icon = CheckCircle2;
-      message =
-        `Training complete! Agent reached the goal in ${results.steps} steps.`;
-
-      style =
-        "border-emerald-500/20 bg-emerald-500/5 text-emerald-300";
-    } else {
-      Icon = AlertCircle;
-      message =
-        "Training complete, but the agent did not reach the goal. Try adjusting the hyperparameters.";
-
-      style =
-        "border-amber-500/20 bg-amber-500/5 text-amber-300";
-    }
-  }
-
+export default function TrainingStatus({ loading, error }) {
+  if (!loading && !error) return null;
+  const Icon = loading ? LoaderCircle : AlertCircle;
   return (
     <div
-      role="status"
-      className={`flex items-center gap-3 rounded-lg border px-4 py-3 text-sm ${style}`}
+      role={loading ? "status" : "alert"}
+      className={loading
+        ? "mr-notice border-blue-500/30 bg-blue-500/5 text-blue-200"
+        : "mr-notice border-red-500/30 bg-red-500/5 text-red-200"}
     >
-      <Icon
-        size={18}
-        className={`shrink-0 ${loading ? "animate-spin" : ""}`}
-      />
-
-      <span>{message}</span>
+      <Icon size={18} aria-hidden="true" className={loading ? "motion-safe:animate-spin" : ""} />
+      <span>{loading ? "Training your agent…" : error}</span>
     </div>
   );
 }

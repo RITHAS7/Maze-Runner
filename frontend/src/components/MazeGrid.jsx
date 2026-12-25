@@ -69,8 +69,7 @@ export default function MazeGrid({
   onReset,
   onResize,
   onPreset,
-  distance,
-  maxSteps,
+  solvable,
   onClear,
   canUndo,
   canRedo,
@@ -176,7 +175,7 @@ export default function MazeGrid({
 
           {/* Editing toolbar */}
 
-          <div className="flex flex-wrap gap-2 px-4 py-3">
+          <div className="mr-edit-tools flex flex-wrap gap-2 px-4 py-3">
             {tools.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -326,18 +325,9 @@ export default function MazeGrid({
           <>
             <span>{toolInstructions[tool]}</span>
             <span>{height * width} states · {wallCount} walls · {height * width - wallCount} free</span>
-            <span role="status">
-              {distance === null ? (
-                <b className="text-rose-300">Unsolvable · Open a route to the goal</b>
-              ) : (
-                <b className="text-emerald-300">
-                  Solvable · Shortest path {distance} {distance === 1 ? "step" : "steps"}
-                </b>
-              )}
-              {distance !== null && distance > maxSteps && (
-                <span className="block text-amber-300">Raise steps per episode to at least {distance}.</span>
-              )}
-            </span>
+            <strong role="status" className="mr-solvability" data-solvable={solvable}>
+              {solvable ? "Solvable" : "Unsolvable"}
+            </strong>
           </>
         )}
         {playback && (

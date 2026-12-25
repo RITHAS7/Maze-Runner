@@ -1,5 +1,6 @@
 import { useMemo, useReducer, useState } from "react";
 
+import useWorkspaceLayout from "./hooks/useWorkspaceLayout";
 import Header from "./components/Header";
 import StatsCards from "./components/StatsCards";
 import MazeGrid from "./components/MazeGrid";
@@ -64,6 +65,7 @@ export default function App() {
     Object.keys(params).some((key) => params[key] !== trainedParams[key]));
   const inspecting = view === "heatmap" || view === "policy";
 
+  const { boardRef, sidebarRef, compact } = useWorkspaceLayout(Boolean(results));
   const animation = usePathAnimation(
     results?.path ?? EMPTY_PATH
   );
@@ -216,7 +218,7 @@ export default function App() {
 
       console.log("Training results:", data);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Training failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -226,8 +228,8 @@ export default function App() {
     <>
       <Header onTrain={handleTrain} loading={loading} problem={problem}
         blocked={distance === null} />
-      <main className="mr-shell mr-workspace" data-inspecting={inspecting && !!results}>
-        <div className="min-w-0 space-y-4">
+      <main className="mr-shell mr-workspace" data-compact={compact}>
+        <div ref={boardRef} className="min-w-0 space-y-4">
           {(loading || error) && (
             <TrainingStatus loading={loading} error={error} />
           )}
@@ -256,8 +258,7 @@ export default function App() {
               onReset={resetMaze}
               onResize={resizeMaze}
               onPreset={loadPreset}
-              distance={distance}
-              maxSteps={params.max_steps}
+              solvable={distance !== null}
               onClear={clearMaze}
               playbackControls={
                 <PlaybackControls animation={animation} />
@@ -273,7 +274,7 @@ export default function App() {
 
         </div>
 
-        <aside className="min-w-0 space-y-4" aria-label="Agent and training settings">
+        <aside ref={sidebarRef} className="min-w-0 space-y-4" aria-label="Agent and training settings">
           {inspecting && results && (
             <StateInspector results={results} selectedCell={selectedCell} />
           )}
@@ -287,7 +288,7 @@ export default function App() {
             problem={problem}
           />
           {results && (
-            <StatsCards results={results} settingsChanged={settingsChanged} />
+            <StatsCards results={results} settingsChanged={settingsChanged} distance={distance} />
           )}
         </aside>
 

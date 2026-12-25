@@ -1,7 +1,11 @@
 import { Activity } from "lucide-react";
 
-export default function StatsCards({ results, settingsChanged }) {
+export default function StatsCards({ results, settingsChanged, distance }) {
   const { reached_goal, steps, total_reward, success_rate, training_time } = results;
+  // Only completed routes have a meaningful path efficiency.
+  const efficiency = reached_goal && distance > 0 && steps >= distance
+    ? (100 * distance / steps).toFixed(1) + "%"
+    : null;
   const count = Math.min(100, results.successes.length);
 
   return (
@@ -20,6 +24,11 @@ export default function StatsCards({ results, settingsChanged }) {
         <div><dt>Training success</dt><dd>{success_rate.toFixed(1)}%</dd></div>
         <div><dt>Train time</dt><dd>{training_time.toFixed(3)}s</dd></div>
       </dl>
+      {efficiency && (
+        <div className="mr-efficiency" title="Shortest route length divided by evaluation steps">
+          <span>Path efficiency</span><strong>{efficiency}</strong>
+        </div>
+      )}
       <p>Success covers the last {count} training episodes. Steps and reward
         describe one full evaluation with ε = 0.</p>
     </section>
