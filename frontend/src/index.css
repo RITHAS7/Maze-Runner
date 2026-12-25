@@ -362,3 +362,38 @@ input[type="range"] {
 }
 .mr-trends figcaption strong { font: 600 15px ui-monospace, monospace; }
 .mr-arrow sup { font-size: .52em; color: #ffd472; }
+
+/* In inspection views the board sets the first row's height.
+   The taller sidebar shares both rows, so it cannot push the charts down. */
+@media (min-width: 966px) {
+  .mr-workspace[data-inspecting="true"] {
+    grid-template-rows: max-content 1fr;
+  }
+  .mr-workspace[data-inspecting="true"] > aside {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .mr-workspace[data-inspecting="true"] > .mr-history-panel {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .mr-workspace[data-inspecting="true"] .mr-trends {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mr-chooser { width: min(430px, 94vw); padding: 22px; }
+.mr-chooser select {
+  background: #10151e; color: #f0f4fb; border: 1px solid #333d50;
+  min-width: 0; height: 38px; border-radius: 8px; padding: 0 10px;
+}
+.mr-layout {
+  display: flex; width: 100%; align-items: center; gap: 16px;
+  padding: 12px 14px; margin-top: 12px; font-size: 14px;
+  border: 1px solid #334055; border-radius: 10px; background: #1a2230;
+}
+.mr-layout:hover { background: #1c3358; border-color: #528cff; }
+.mr-layout small { margin-left: auto; color: var(--dim); font: 12px ui-monospace, monospace; }
+.mr-mini { display: grid; height: 40px; gap: 1px; }
+.mr-mini i { background: #2e405b; }
+.mr-mini i[data-wall="1"] { background: #88a7d7; }

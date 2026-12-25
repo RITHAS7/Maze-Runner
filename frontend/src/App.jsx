@@ -1,4 +1,4 @@
-import { useReducer, useState } from "react";
+import { useMemo, useReducer, useState } from "react";
 
 import Header from "./components/Header";
 import StatsCards from "./components/StatsCards";
@@ -19,6 +19,7 @@ import {
 } from "./constants/defaults";
 
 import {
+  shortestDistance,
   samePosition,
   cloneMaze,
   createEmptyMaze,
@@ -42,6 +43,8 @@ export default function App() {
     mazeHistory, null, () => createHistory(defaultBoard())
   );
   const { maze, start, goal } = history.present;
+
+  const distance = useMemo(() => shortestDistance(history.present), [history.present]);
 
   const [tool, setTool] = useState("wall");
 
@@ -123,6 +126,16 @@ export default function App() {
     }
   }
 
+  function loadPreset(layout) {
+    if (loading) return;
+    replaceBoard({
+      maze: cloneMaze(layout.maze),
+      start: [...layout.start],
+      goal: [...layout.goal],
+    });
+    setTool("wall");
+  }
+
   function resizeMaze(rows, cols) {
     if (loading) return;
 
@@ -137,6 +150,7 @@ export default function App() {
       return;
     }
 
+    setTool("wall");
     replaceBoard({
       maze: createEmptyMaze(rows, cols),
       start: [0, 0],
@@ -179,7 +193,7 @@ export default function App() {
     : "";
 
   async function handleTrain() {
-    if (loading || problem) return;
+    if (loading || problem || distance === null) return;
 
     invalidateResults();
 
@@ -210,8 +224,9 @@ export default function App() {
 
   return (
     <>
-      <Header onTrain={handleTrain} loading={loading} problem={problem} />
-      <main className="mr-shell mr-workspace">
+      <Header onTrain={handleTrain} loading={loading} problem={problem}
+        blocked={distance === null} />
+      <main className="mr-shell mr-workspace" data-inspecting={inspecting && !!results}>
         <div className="min-w-0 space-y-4">
           {(loading || error) && (
             <TrainingStatus loading={loading} error={error} />
@@ -240,6 +255,9 @@ export default function App() {
               onCellClick={handleCellClick}
               onReset={resetMaze}
               onResize={resizeMaze}
+              onPreset={loadPreset}
+              distance={distance}
+              maxSteps={params.max_steps}
               onClear={clearMaze}
               playbackControls={
                 <PlaybackControls animation={animation} />
@@ -274,7 +292,7 @@ export default function App() {
         </aside>
 
         {results && (
-          <div className="col-span-full min-w-0 space-y-5">
+          <div className="mr-history-panel col-span-full min-w-0">
             <TrainingCharts results={results} />
           </div>
         )}

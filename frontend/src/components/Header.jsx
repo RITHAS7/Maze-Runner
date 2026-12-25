@@ -3,7 +3,7 @@ import { BookOpen, LoaderCircle, X, Zap } from "lucide-react";
 import AboutProject from "./AboutProject";
 import Runner from "./Runner";
 
-export default function Header({ onTrain, loading, problem }) {
+export default function Header({ onTrain, loading, problem, blocked }) {
   const guide = useRef(null);
 
   return (
@@ -25,8 +25,8 @@ export default function Header({ onTrain, loading, problem }) {
               type="button"
               className="mr-primary"
               onClick={onTrain}
-              disabled={loading || !!problem}
-              title={problem || "Train on this maze"}
+              disabled={loading || !!problem || !!blocked}
+              title={blocked ? "Open a route from Start to Goal" : problem || "Train on this maze"}
             >
               {loading
                 ? <LoaderCircle size={17} className="animate-spin" />
@@ -48,7 +48,7 @@ export default function Header({ onTrain, loading, problem }) {
         </div>
         <p className="px-5 pb-4 text-sm leading-relaxed text-slate-400">
           Drag to draw or erase. Use Start and Goal on open cells.
-          Select the grid size to resize the maze. Undo a stroke with
+          Select the grid size to choose a preset or create an empty maze. Undo a stroke with
           Ctrl or ⌘ + Z and add Shift to redo. Select Train agent to run
           Q-learning and replay the learned route.
         </p>

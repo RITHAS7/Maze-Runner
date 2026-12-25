@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import {
   Pencil,
@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import useMazeDrawing from "../hooks/useMazeDrawing";
+import MazeDialog from "./MazeDialog";
 import Runner from "./Runner";
 import PathTrail from "./PathTrail";
 
@@ -67,6 +68,9 @@ export default function MazeGrid({
   onCellClick,
   onReset,
   onResize,
+  onPreset,
+  distance,
+  maxSteps,
   onClear,
   canUndo,
   canRedo,
@@ -80,9 +84,7 @@ export default function MazeGrid({
   visitedCells = [],
   playbackControls,
 }) {
-  const [sizing, setSizing] = useState(false);
-  const [rows, setRows] = useState(maze.length);
-  const [cols, setCols] = useState(maze[0].length);
+  const modal = useRef(null);
 
   const editing = view === "editor";
   const playback = view === "playback";
@@ -102,6 +104,7 @@ export default function MazeGrid({
   useEffect(() => {
     if (!editing) return;
     function handleShortcut(event) {
+      if (modal.current?.open) return;
       if (event.defaultPrevented || event.altKey || event.isComposing) return;
       if (!(event.ctrlKey || event.metaKey)) return;
       if (event.target.closest?.("input, select, textarea, [contenteditable]")) return;
@@ -121,20 +124,9 @@ export default function MazeGrid({
 
   const [agentRow, agentCol] = playback ? (agentPosition ?? start) : start;
 
-  const dimensions = Array.from(
-    { length: 19 },
-    (_, i) => i + 2
-  );
-
   const wallCount = maze
     .flat()
     .filter((cell) => cell === 1).length;
-
-  function handleReset() {
-    onReset();
-    setRows(5);
-    setCols(5);
-  }
 
   return (
     <section className="mr-panel overflow-hidden">
@@ -151,7 +143,6 @@ export default function MazeGrid({
                 title={locked ? "Train the agent to unlock this view" : name}
                 onClick={() => {
                   if (stroke.current) return;
-                  setSizing(false);
                   onViewChange(id);
                 }}
               >
@@ -163,15 +154,15 @@ export default function MazeGrid({
         {editing ? (
           <button
             type="button"
-            onClick={() => setSizing(!sizing)}
-            aria-expanded={sizing}
-            aria-controls="maze-size"
-            title="Resize maze"
+            onClick={() => { if (!stroke.current) modal.current.showModal(); }}
+            aria-haspopup="dialog"
+            aria-label={`Choose maze, ${height} rows by ${width} columns`}
+            title="Choose a maze or change size"
             className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 font-mono text-xs"
           >
             <Grid2X2 size={15} />
             {maze.length} × {maze[0].length}
-            <ChevronDown size={14} className={sizing ? "rotate-180" : ""} />
+            <ChevronDown size={14} />
           </button>
         ) : (
           <span className="mr-size-label">{height} × {width}</span>
@@ -180,65 +171,8 @@ export default function MazeGrid({
 
       {editing && (
         <>
-          <div id="maze-size" hidden={!sizing}>
-            <div className="mx-4 mt-3 flex flex-wrap items-end gap-3 rounded-lg border border-slate-800 bg-slate-950/40 p-3">
-              <div>
-                <label
-                  htmlFor="maze-rows"
-                  className="mb-1 block text-xs text-slate-400"
-                >
-                  Rows
-                </label>
-
-                <select
-                  id="maze-rows"
-                  value={rows}
-                  onChange={(e) =>
-                    setRows(Number(e.target.value))
-                  }
-                  className="rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm"
-                >
-                  {dimensions.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="maze-cols"
-                  className="mb-1 block text-xs text-slate-400"
-                >
-                  Columns
-                </label>
-
-                <select
-                  id="maze-cols"
-                  value={cols}
-                  onChange={(e) =>
-                    setCols(Number(e.target.value))
-                  }
-                  className="rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm"
-                >
-                  {dimensions.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <button
-                onClick={() => { onResize(rows, cols); setSizing(false); }}
-                className="flex items-center gap-2 rounded-md bg-slate-800 px-3 py-2 text-sm hover:bg-slate-700"
-              >
-                <Grid2X2 size={16} />
-                Resize
-              </button>
-            </div>
-          </div>
+          <MazeDialog modal={modal} height={height} width={width}
+            onPreset={onPreset} onResize={onResize} />
 
           {/* Editing toolbar */}
 
@@ -282,7 +216,7 @@ export default function MazeGrid({
             </button>
 
             <button
-              onClick={handleReset}
+              onClick={onReset}
               title="Restore original maze"
               aria-label="Restore original maze"
               className="rounded-lg bg-slate-800 p-2 text-slate-400 hover:bg-slate-700"
@@ -392,6 +326,18 @@ export default function MazeGrid({
           <>
             <span>{toolInstructions[tool]}</span>
             <span>{height * width} states · {wallCount} walls · {height * width - wallCount} free</span>
+            <span role="status">
+              {distance === null ? (
+                <b className="text-rose-300">Unsolvable · Open a route to the goal</b>
+              ) : (
+                <b className="text-emerald-300">
+                  Solvable · Shortest path {distance} {distance === 1 ? "step" : "steps"}
+                </b>
+              )}
+              {distance !== null && distance > maxSteps && (
+                <span className="block text-amber-300">Raise steps per episode to at least {distance}.</span>
+              )}
+            </span>
           </>
         )}
         {playback && (
