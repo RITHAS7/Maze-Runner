@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useReducer, useState } from "react";
 
 import Header from "./components/Header";
 import StatsCards from "./components/StatsCards";
@@ -9,7 +9,7 @@ import TrainingStatus from "./components/TrainingStatus";
 import PlaybackControls from "./components/PlaybackControls";
 import usePathAnimation from "./hooks/usePathAnimation";
 import AgentIntelligence from "./components/AgentIntelligence";
-import AboutProject from "./components/AboutProject";
+
 
 import {
   DEFAULT_MAZE,
@@ -22,21 +22,27 @@ import {
   samePosition,
   cloneMaze,
   createEmptyMaze,
-  updateCell,
 } from "./utils/maze";
 
+import { createHistory, mazeHistory } from "./utils/mazeHistory";
 import { buildChartData } from "./utils/training";
 import { trainAgent } from "./services/api";
 
 const EMPTY_PATH = [];
 
-export default function App() {
-  const [maze, setMaze] = useState(
-    () => cloneMaze(DEFAULT_MAZE)
-  );
+function defaultBoard() {
+  return {
+    maze: cloneMaze(DEFAULT_MAZE),
+    start: [...DEFAULT_START],
+    goal: [...DEFAULT_GOAL],
+  };
+}
 
-  const [start, setStart] = useState([...DEFAULT_START]);
-  const [goal, setGoal] = useState([...DEFAULT_GOAL]);
+export default function App() {
+  const [history, dispatch] = useReducer(
+    mazeHistory, null, () => createHistory(defaultBoard())
+  );
+  const { maze, start, goal } = history.present;
 
   const [tool, setTool] = useState("wall");
 
@@ -59,7 +65,20 @@ export default function App() {
     setError(null);
   }
 
-  function handleCellClick(row, col) {
+  function changeHistory(type) {
+    if (loading) return;
+    if (type === "undo" && !history.past.length) return;
+    if (type === "redo" && !history.future.length) return;
+    dispatch({ type });
+    invalidateResults();
+  }
+
+  function replaceBoard(board) {
+    dispatch({ type: "replace", board });
+    invalidateResults();
+  }
+
+  function handleCellClick(row, col, stroke) {
     if (loading) return;
 
     const position = [row, col];
@@ -74,9 +93,7 @@ export default function App() {
 
       if (maze[row][col] === value) return;
 
-      setMaze((previous) =>
-        updateCell(previous, row, col, value)
-      );
+      dispatch({ type: "paint", row, col, value, stroke });
 
       invalidateResults();
       return;
@@ -85,13 +102,11 @@ export default function App() {
     if (maze[row][col] === 1) return;
 
     if (tool === "start" && !isGoal && !isStart) {
-      setStart(position);
-      invalidateResults();
+      replaceBoard({ maze, start: position, goal });
     }
 
     if (tool === "goal" && !isStart && !isGoal) {
-      setGoal(position);
-      invalidateResults();
+      replaceBoard({ maze, start, goal: position });
     }
   }
 
@@ -109,32 +124,26 @@ export default function App() {
       return;
     }
 
-    setMaze(createEmptyMaze(rows, cols));
-    setStart([0, 0]);
-    setGoal([rows - 1, cols - 1]);
-
-    invalidateResults();
+    replaceBoard({
+      maze: createEmptyMaze(rows, cols),
+      start: [0, 0],
+      goal: [rows - 1, cols - 1],
+    });
   }
 
   function clearMaze() {
-    if (loading) return;
-
-    setMaze(
-      createEmptyMaze(maze.length, maze[0].length)
-    );
-
-    invalidateResults();
+    if (loading || !maze.some((row) => row.includes(1))) return;
+    replaceBoard({
+      maze: createEmptyMaze(maze.length, maze[0].length),
+      start,
+      goal,
+    });
   }
 
   function resetMaze() {
     if (loading) return;
-
-    setMaze(cloneMaze(DEFAULT_MAZE));
-    setStart([...DEFAULT_START]);
-    setGoal([...DEFAULT_GOAL]);
+    replaceBoard(defaultBoard());
     setTool("wall");
-
-    invalidateResults();
   }
 
   function updateParams(updater) {
@@ -151,25 +160,19 @@ export default function App() {
     invalidateResults();
   }
 
+  // Both the header and the settings panel use the same validation rules.
+  const workload = params.episodes * params.max_steps;
+  const problem = params.epsilon_min > params.epsilon
+    ? "Minimum epsilon cannot exceed initial epsilon."
+    : workload > 1000000
+    ? "Training workload is too large. Reduce episodes or maximum steps."
+    : "";
+
   async function handleTrain() {
-    if (loading) return;
+    if (loading || problem) return;
 
     setError(null);
     setResults(null);
-
-    if (params.epsilon_min > params.epsilon) {
-      setError(
-        "Minimum epsilon cannot exceed initial epsilon."
-      );
-      return;
-    }
-
-    if (params.episodes * params.max_steps > 1000000) {
-      setError(
-        "Training workload is too large. Reduce episodes or maximum steps."
-      );
-      return;
-    }
 
     setLoading(true);
 
@@ -194,41 +197,40 @@ export default function App() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-8">
-      <Header />
+    <>
+      <Header onTrain={handleTrain} loading={loading} problem={problem} />
+      <main className="mr-shell mr-workspace">
+        <div className="min-w-0 space-y-4">
+          {(loading || error) && (
+            <TrainingStatus loading={loading} error={error} />
+          )}
 
-      <TrainingStatus
-        loading={loading}
-        error={error}
-        results={results}
-      />
-
-      <StatsCards results={results} />
-
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
           <fieldset
             disabled={loading}
             className="min-w-0 disabled:opacity-70"
           >
-            
-          <MazeGrid
-            maze={maze}
-            start={start}
-            goal={goal}
-            tool={tool}
-            setTool={setTool}
-            onCellClick={handleCellClick}
-            onReset={resetMaze}
-            onResize={resizeMaze}
-            onClear={clearMaze}
-            agentPosition={
-              results ? animation.agentPosition : null
-            }
-            visitedCells={
-              results ? animation.visitedCells : EMPTY_PATH
-            }
-          />
+
+            <MazeGrid
+              key={maze.length + "x" + maze[0].length}
+              canUndo={!loading && history.past.length > 0}
+              canRedo={!loading && history.future.length > 0}
+              onHistory={changeHistory}
+              maze={maze}
+              start={start}
+              goal={goal}
+              tool={tool}
+              setTool={setTool}
+              onCellClick={handleCellClick}
+              onReset={resetMaze}
+              onResize={resizeMaze}
+              onClear={clearMaze}
+              agentPosition={
+                results ? animation.agentPosition : null
+              }
+              visitedCells={
+                results ? animation.visitedCells : EMPTY_PATH
+              }
+            />
           </fieldset>
 
           {results && (
@@ -238,35 +240,32 @@ export default function App() {
             />
           )}
 
-          {results ? (
-            <TrainingCharts data={chartData} results={results} />
-          ) : (
-            <section className="flex min-h-56 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-6 text-center text-sm text-slate-400">
-              {loading
-                ? "Waiting for training results..."
-                : "Train your agent to visualize its learning performance."}
-            </section>
-          )}
-
           {results && (
-            <AgentIntelligence results={results} />
+            <>
+              <TrainingStatus results={results} />
+              <StatsCards results={results} />
+            </>
           )}
         </div>
 
-        <TrainingControls
-          params={params}
-          setParams={updateParams}
-          onTrain={handleTrain}
-          onReset={resetParams}
-          loading={loading}
-        />
-      </div>
-      
-      <AboutProject />
+        <aside className="min-w-0" aria-label="Training settings">
+          <TrainingControls
+            params={params}
+            setParams={updateParams}
+            onReset={resetParams}
+            loading={loading}
+            workload={workload}
+            problem={problem}
+          />
+        </aside>
 
-      <footer className="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        Maze Runner 2.0 · Built with React, FastAPI and NumPy
-      </footer>
-    </main>
+        {results && (
+          <div className="col-span-full min-w-0 space-y-5">
+            <TrainingCharts data={chartData} results={results} />
+            <AgentIntelligence results={results} />
+          </div>
+        )}
+      </main>
+    </>
   );
 }

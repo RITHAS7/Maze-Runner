@@ -1,5 +1,6 @@
 
 import {
+  ChevronDown,
   Zap,
   Scale,
   Compass,
@@ -38,18 +39,14 @@ export default function TrainingPresets({
   );
 
   return (
-    <div className="mb-6 border-b border-slate-800 pb-6">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold">
-          Training Presets
-        </h3>
+    <details className="group mb-4 border-b border-slate-800 pb-4">
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+        <span className="text-slate-400">Preset</span>
+        <span className="ml-auto text-right">{activePreset?.name ?? "Custom"}</span>
+        <ChevronDown size={15} className="shrink-0 group-open:rotate-180" />
+      </summary>
 
-        <span className="text-xs text-slate-400">
-          {activePreset?.name ?? "Custom"}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         {TRAINING_PRESETS.map((preset) => {
           const Icon = ICONS[preset.id];
 
@@ -101,6 +98,6 @@ export default function TrainingPresets({
         Select a preset or customize the
         parameters below.
       </p>
-    </div>
+    </details>
   );
 }

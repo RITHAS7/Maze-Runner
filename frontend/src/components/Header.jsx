@@ -1,30 +1,59 @@
+import { useRef } from "react";
+import { BookOpen, LoaderCircle, X, Zap } from "lucide-react";
+import AboutProject from "./AboutProject";
+import Runner from "./Runner";
 
-import { BrainCircuit, FlaskConical } from "lucide-react";
+export default function Header({ onTrain, loading, problem }) {
+  const guide = useRef(null);
 
-export default function Header() {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-6">
-      <div className="flex items-center gap-4">
-        <div className="rounded-xl bg-blue-600 p-3">
-          <BrainCircuit size={28} />
+    <>
+      <header className="mr-top">
+        <div className="mr-shell">
+          <h1><span className="mr-brand"><Runner /></span>Maze Runner</h1>
+          <span className="mr-kicker">Q-learning studio</span>
+          <div className="mr-actions">
+            <button
+              type="button"
+              className="mr-help"
+              aria-label="Guide"
+              onClick={() => guide.current.showModal()}
+            >
+              <BookOpen size={17} /><span>Guide</span>
+            </button>
+            <button
+              type="button"
+              className="mr-primary"
+              onClick={onTrain}
+              disabled={loading || !!problem}
+              title={problem || "Train on this maze"}
+            >
+              {loading
+                ? <LoaderCircle size={17} className="animate-spin" />
+                : <Zap size={17} fill="currentColor" />}
+              {loading ? "Training…" : "Train agent"}
+            </button>
+          </div>
         </div>
+        {problem && <p className="mr-shell pb-2 text-xs text-amber-300">{problem}</p>}
+      </header>
 
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Maze Runner{" "}
-            <span className="text-blue-400">2.0</span>
-          </h1>
-
-          <p className="mt-1 text-sm text-slate-400">
-            Interactive Reinforcement Learning Playground
-          </p>
+      <dialog className="mr-guide" ref={guide} aria-label="Maze Runner guide">
+        <div className="flex items-center justify-between gap-3 p-4">
+          <h2 className="font-semibold">Using Maze Runner</h2>
+          <button type="button" aria-label="Close guide" className="rounded-lg p-2 hover:bg-slate-800"
+            onClick={() => guide.current.close()}>
+            <X size={18} />
+          </button>
         </div>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-full border border-slate-700 px-4 py-2 text-xs text-slate-400">
-        <FlaskConical size={14} />
-        Q-Learning Experiment
-      </div>
-    </header>
+        <p className="px-5 pb-4 text-sm leading-relaxed text-slate-400">
+          Drag to draw or erase. Use Start and Goal on open cells.
+          Select the grid size to resize the maze. Undo a stroke with
+          Ctrl or ⌘ + Z and add Shift to redo. Select Train agent to run
+          Q-learning and replay the learned route.
+        </p>
+        <AboutProject />
+      </dialog>
+    </>
   );
 }

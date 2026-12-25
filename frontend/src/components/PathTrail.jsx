@@ -1,45 +1,26 @@
-export default function PathTrail({
-  path,
-  rows,
-  cols,
-  gap = 5,
-}) {
-  if (!path || path.length < 2) {
-    return null;
-  }
+export default function PathTrail({ path, rows, cols }) {
+  if (!path || path.length < 2) return null;
 
-  function getCoordinate(index, count) {
-    const percentage =
-      ((index + 0.5) / count) * 100;
-
-    const offset =
-      gap * ((index + 0.5) / count - 0.5);
-
-    return `calc(${percentage}% + ${offset}px)`;
-  }
+  // Each square spans one SVG unit. SVG uses x, y rather than row, column.
+  const points = path
+    .map(([row, col]) => (col + 0.5) + "," + (row + 0.5))
+    .join(" ");
 
   return (
     <svg
-      className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible"
+      className="mr-trace"
       aria-hidden="true"
+      viewBox={`0 0 ${cols} ${rows}`}
+      preserveAspectRatio="none"
     >
-      {path.slice(1).map((position, i) => {
-        const previous = path[i];
-
-        return (
-          <line
-            key={i}
-            x1={getCoordinate(previous[1], cols)}
-            y1={getCoordinate(previous[0], rows)}
-            x2={getCoordinate(position[1], cols)}
-            y2={getCoordinate(position[0], rows)}
-            stroke="#60a5fa"
-            strokeWidth="3"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
-        );
-      })}
+      <polyline
+        points={points}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={0.095}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

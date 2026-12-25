@@ -1,8 +1,6 @@
 import {
-  Play,
   Settings2,
   RotateCcw,
-  LoaderCircle,
 } from "lucide-react";
 
 import TrainingPresets from "./TrainingPresets";
@@ -69,30 +67,25 @@ const controls = [
 export default function TrainingControls({
   params,
   setParams,
-  onTrain,
+  workload,
+  problem,
   onReset,
   loading,
 }) {
-  const workload = params.episodes * params.max_steps;
-
   const exceedsLimit = workload > 1000000;
 
-  const invalidEpsilon = params.epsilon_min > params.epsilon;
-
-  const canTrain = !loading && !exceedsLimit && !invalidEpsilon;
-
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-      <div className="mb-6 flex items-center gap-2">
+    <section className="mr-panel p-5">
+      <div className="mb-4 flex items-center gap-2">
         <Settings2 size={20} className="text-blue-400" />
-        <h2 className="text-lg font-semibold">
-          Training Configuration
+        <h2 className="text-base font-semibold">
+          Training setup
         </h2>
       </div>
 
       <TrainingPresets params={params} setParams={setParams} loading={loading} />
 
-      <div className="space-y-5">
+      <div className="space-y-3 mb-4">
         {controls.map((control) => (
           <div key={control.key}>
             <div className="flex items-center justify-between gap-2">
@@ -122,7 +115,7 @@ export default function TrainingControls({
                 }))
               }
               disabled={loading}
-              className="mt-2"
+              className="mt-1 block"
             />
 
             <p className="mt-1 text-xs text-slate-500">
@@ -172,39 +165,17 @@ export default function TrainingControls({
             Limit: 1,000,000 potential training steps
         </p>
 
-        {exceedsLimit && (
-            <p className="mt-2 text-xs text-red-400">
-            Reduce episodes or maximum steps.
-            </p>
-        )}
-
-        {invalidEpsilon && (
-            <p className="mt-2 text-xs text-red-400">
-            Minimum epsilon cannot exceed initial
-            epsilon.
-            </p>
+        {problem && (
+          <p role="alert" className="mt-2 text-xs text-red-300">
+            {problem}
+          </p>
         )}
       </div>
 
       <button
-        onClick={onTrain}
-        disabled={!canTrain}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-3 font-semibold hover:bg-blue-500 disabled:opacity-50"
-      >
-        {loading ? (
-            <LoaderCircle size={18} className="animate-spin" />
-        ) : (
-            <Play size={18} />
-        )}
-
-        {loading ? "Training Agent..." : "Train Agent"}
-      </button>
-
-
-      <button
         onClick={onReset}
         disabled={loading}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 py-2 text-sm text-slate-400 hover:bg-slate-800"
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 py-2 text-sm text-slate-400 hover:bg-slate-800"
       >
         <RotateCcw size={14} />
         Reset Parameters
