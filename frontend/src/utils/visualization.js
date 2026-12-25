@@ -39,3 +39,16 @@ export function getHeatmapColor(value, min, max) {
   );
   return "rgb(" + rgb.join(", ") + ")";
 }
+
+// Compare the raw values, not the rounded labels. Zero alone cannot prove
+// whether the agent visited a state.
+export function describeActions(values) {
+  const best = Math.max(...values);
+  const winners = values.flatMap((value, index) => value === best ? [index] : []);
+  return {
+    best,
+    winners,
+    tied: winners.length > 1,
+    allZero: values.every((value) => value === 0),
+  };
+}

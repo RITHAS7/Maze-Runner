@@ -25,7 +25,6 @@ import {
 } from "./utils/maze";
 
 import { createHistory, mazeHistory } from "./utils/mazeHistory";
-import { buildChartData } from "./utils/training";
 import { trainAgent } from "./services/api";
 
 const EMPTY_PATH = [];
@@ -65,8 +64,6 @@ export default function App() {
   const animation = usePathAnimation(
     results?.path ?? EMPTY_PATH
   );
-
-  const chartData = buildChartData(results);
 
   function changeView(next) {
     if (loading || next === view || (!results && next !== "editor")) return;
@@ -256,17 +253,6 @@ export default function App() {
             />
           </fieldset>
 
-          {results && (
-            <>
-              {settingsChanged && (
-                <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-200">
-                  Showing the previous run. Train again to apply the new settings.
-                </p>
-              )}
-              <TrainingStatus results={results} />
-              <StatsCards results={results} />
-            </>
-          )}
         </div>
 
         <aside className="min-w-0 space-y-4" aria-label="Agent and training settings">
@@ -282,11 +268,14 @@ export default function App() {
             workload={workload}
             problem={problem}
           />
+          {results && (
+            <StatsCards results={results} settingsChanged={settingsChanged} />
+          )}
         </aside>
 
         {results && (
           <div className="col-span-full min-w-0 space-y-5">
-            <TrainingCharts data={chartData} results={results} />
+            <TrainingCharts results={results} />
           </div>
         )}
       </main>

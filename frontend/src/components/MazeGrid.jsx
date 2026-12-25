@@ -23,6 +23,7 @@ import PathTrail from "./PathTrail";
 import {
   ACTION_ARROWS,
   ACTION_NAMES,
+  describeActions,
   getValueRange,
   getHeatmapColor,
 } from "../utils/visualization";
@@ -341,9 +342,14 @@ export default function MazeGrid({
               const selected = selectable && selectedCell?.[0] === r && selectedCell?.[1] === c;
               const value = selectable ? results.state_values[r][c] : null;
               const action = selectable ? results.policy[r][c] : null;
+              const estimates = selectable && results.q_table?.[r * width + c];
+              const { allZero, tied } = estimates
+                ? describeActions(estimates)
+                : { allZero: false, tied: false };
+              const note = allZero ? ", all estimates zero" : tied ? ", tied best actions" : "";
               const kind = isStart ? "start" : isGoal ? "goal" : cell ? "wall" : "open";
               const info = selectable
-                ? `, max Q ${value.toFixed(3)}, policy ${ACTION_NAMES[action]}`
+                ? `, max Q ${value.toFixed(3)}, policy ${ACTION_NAMES[action]}${note}`
                 : "";
               const label = `Row ${r}, column ${c}: ${kind}${isAgent ? ", agent" : ""}${info}`;
 
@@ -370,7 +376,9 @@ export default function MazeGrid({
                     selectable ? (
                       range
                         ? <span className="mr-heat-number">{value.toFixed(1)}</span>
-                        : <span className="mr-arrow">{ACTION_ARROWS[action]}</span>
+                        : <span className="mr-arrow">{allZero ? "·" : tied
+                          ? <>{ACTION_ARROWS[action]}<sup>=</sup></>
+                          : ACTION_ARROWS[action]}</span>
                     ) : isStart ? <span className="mr-launch" aria-hidden="true" /> : null}
                 </button>
               );
@@ -399,7 +407,7 @@ export default function MazeGrid({
         {inspecting && (
           <>
             <span>{range ? "Red is negative, teal is positive. Neutral is near zero." :
-              "Arrows show one best action per cell. Ties are possible."}</span>
+              "Arrows show the policy. An equals sign marks a tie. A dot means all four Q-values are zero."}</span>
             {selectedCell && <strong>Cell [{selectedCell.join(", ")}]</strong>}
           </>
         )}

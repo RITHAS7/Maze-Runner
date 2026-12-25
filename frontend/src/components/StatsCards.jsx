@@ -1,72 +1,27 @@
+import { Activity } from "lucide-react";
 
-import {
-  Target,
-  Footprints,
-  Trophy,
-  Timer,
-} from "lucide-react";
-
-export default function StatsCards({ results }) {
-  const stats = [
-    {
-      label: "Training Success",
-      value: results
-        ? `${results.success_rate.toFixed(1)}%`
-        : "—",
-      icon: Target,
-      color: "text-emerald-400",
-    },
-    {
-    label: "Greedy Evaluation",
-    value: results
-        ? results.reached_goal
-        ? `${results.steps} steps`
-        : "Not reached"
-        : "—",
-    icon: Footprints,
-    color:
-        results && !results.reached_goal
-        ? "text-red-400"
-        : "text-blue-400",
-    },
-    {
-      label: "Total Reward",
-      value: results
-        ? results.total_reward
-        : "—",
-      icon: Trophy,
-      color: "text-amber-400",
-    },
-    {
-      label: "Training Time",
-      value: results
-        ? `${results.training_time.toFixed(3)}s`
-        : "—",
-      icon: Timer,
-      color: "text-purple-400",
-    },
-  ];
+export default function StatsCards({ results, settingsChanged }) {
+  const { reached_goal, steps, total_reward, success_rate, training_time } = results;
+  const count = Math.min(100, results.successes.length);
 
   return (
-    <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {stats.map(({ label, value, icon: Icon, color }) => (
-        <div
-          key={label}
-          className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm text-slate-400">
-              {label}
-            </p>
-
-            <Icon size={18} className={color} />
-          </div>
-
-          <p className={`mt-3 text-2xl font-bold ${color}`}>
-            {value}
-          </p>
-        </div>
-      ))}
+    <section className="mr-panel mr-report" aria-label="Last run">
+      <h2><Activity size={18} /> Last run</h2>
+      {settingsChanged && <p className="text-amber-200">Previous training settings</p>}
+      <div className="mr-outcome">
+        <span>Greedy evaluation</span>
+        <strong className={reached_goal ? "text-emerald-300" : "text-amber-300"}>
+          {reached_goal ? "Goal reached" : "Goal missed"}
+        </strong>
+      </div>
+      <dl>
+        <div><dt>Steps taken</dt><dd>{steps}</dd></div>
+        <div><dt>Reward</dt><dd>{total_reward}</dd></div>
+        <div><dt>Training success</dt><dd>{success_rate.toFixed(1)}%</dd></div>
+        <div><dt>Train time</dt><dd>{training_time.toFixed(3)}s</dd></div>
+      </dl>
+      <p>Success covers the last {count} training episodes. Steps and reward
+        describe one full evaluation with ε = 0.</p>
     </section>
   );
 }

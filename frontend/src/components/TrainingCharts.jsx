@@ -1,329 +1,74 @@
-import { useState } from "react";
-
+import { memo } from "react";
+import { Activity } from "lucide-react";
 import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  ReferenceLine,
+  AreaChart, Area, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
+import { buildChartData } from "../utils/training";
 
-import {
-  ChartNoAxesCombined,
-  TrendingUp,
-  Footprints,
-  Target,
-} from "lucide-react";
-
-const METRICS = [
-  {
-    id: "reward",
-    label: "Reward",
-    title: "Average Episode Reward",
-    color: "#60a5fa",
-    icon: TrendingUp,
-    description:
-      "An increasing reward generally indicates that the agent is learning better behavior.",
-  },
-  {
-    id: "steps",
-    label: "Steps",
-    title: "Average Episode Steps",
-    color: "#c084fc",
-    icon: Footprints,
-    description:
-      "Fewer steps alongside a high success rate indicate more efficient navigation.",
-  },
-  {
-    id: "successRate",
-    label: "Success Rate",
-    title: "Training Success Rate",
-    color: "#34d399",
-    icon: Target,
-    description:
-      "The percentage of episodes in each batch where the agent reached the goal during training.",
-  },
+const metrics = [
+  ["reward", "Mean reward", "#76b4ff"],
+  ["steps", "Mean steps", "#bc9cff"],
+  ["successRate", "Success", "#59dfb7"],
 ];
 
-export default function TrainingCharts({
-  data,
-  results,
-}) {
-  const [activeMetric, setActiveMetric] =
-    useState("reward");
+function format(value, key) {
+  return key === "successRate" ? value.toFixed(1) + "%" : value.toFixed(2);
+}
 
-  const metric = METRICS.find(
-    (item) => item.id === activeMetric
-  );
-
-  if (!data || data.length === 0 || !results) {
-    return null;
-  }
-
-  const recentRewards =
-    results.episode_rewards.slice(-100);
-
-  const recentSteps =
-    results.episode_steps.slice(-100);
-
-  const recentSuccesses =
-    results.successes.slice(-100);
-
-  function average(values) {
-    return (
-      values.reduce(
-        (sum, value) => sum + value,
-        0
-      ) / values.length
-    );
-  }
-
-  const averageReward = average(recentRewards);
-  const averageSteps = average(recentSteps);
-
-  const successRate =
-    average(recentSuccesses.map(Number)) * 100;
-
-  const summary = [
-    {
-      label: "Average Reward",
-      value: averageReward.toFixed(2),
-      color: "text-blue-400",
-    },
-    {
-      label: "Average Steps",
-      value: averageSteps.toFixed(1),
-      color: "text-purple-400",
-    },
-    {
-      label: "Training Success",
-      value: `${successRate.toFixed(1)}%`,
-      color: "text-emerald-400",
-    },
-  ];
-
+function BatchTooltip({ active, payload, metric, label }) {
+  const batch = payload?.[0]?.payload;
+  if (!active || !batch) return null;
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-
-      {/* Header */}
-
-      <div className="mb-5 flex items-start gap-3">
-        <ChartNoAxesCombined
-          size={22}
-          className="mt-1 text-blue-400"
-        />
-
-        <div>
-          <h2 className="text-lg font-semibold">
-            Training Performance
-          </h2>
-
-          <p className="text-sm text-slate-400">
-            Analyze your agent's learning progress
-          </p>
-        </div>
-      </div>
-
-      {/* Summary statistics */}
-
-      <p className="mb-2 text-xs text-slate-500">
-        Last {recentRewards.length} episodes
-      </p>
-
-      <div className="mb-6 grid grid-cols-3 gap-3">
-        {summary.map(({ label, value, color }) => (
-          <div
-            key={label}
-            className="rounded-lg bg-slate-800/60 p-3"
-          >
-            <p className="text-xs text-slate-400">
-              {label}
-            </p>
-
-            <p
-              className={`mt-2 font-mono text-lg font-bold ${color}`}
-            >
-              {value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Metric selection */}
-
-      <div className="mb-5 flex flex-wrap gap-2">
-        {METRICS.map(
-          ({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setActiveMetric(id)}
-              aria-pressed={activeMetric === id}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
-                activeMetric === id
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-800 text-slate-400 hover:bg-slate-700"
-              }`}
-            >
-              <Icon size={15} />
-              {label}
-            </button>
-          )
-        )}
-      </div>
-
-      <h3 className="mb-4 text-sm font-medium text-slate-300">
-        {metric.title}
-      </h3>
-
-      {/* Learning curve */}
-
-      <div className="h-64 w-full sm:h-80">
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-        >
-          <AreaChart
-            data={data}
-            margin={{
-              top: 10,
-              right: 10,
-              left: -15,
-              bottom: 15,
-            }}
-          >
-            <defs>
-              <linearGradient
-                id={`gradient-${activeMetric}`}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="0%"
-                  stopColor={metric.color}
-                  stopOpacity={0.3}
-                />
-
-                <stop
-                  offset="100%"
-                  stopColor={metric.color}
-                  stopOpacity={0}
-                />
-              </linearGradient>
-            </defs>
-
-            <CartesianGrid
-              stroke="#334155"
-              strokeDasharray="3 3"
-              vertical={false}
-            />
-
-            <XAxis
-              dataKey="episode"
-              type="number"
-              domain={["dataMin", "dataMax"]}
-              stroke="#94a3b8"
-              fontSize={11}
-              tickLine={false}
-              label={{
-                value: "Episode",
-                position: "insideBottom",
-                offset: -10,
-                fill: "#94a3b8",
-                fontSize: 11,
-              }}
-            />
-
-            <YAxis
-              stroke="#94a3b8"
-              fontSize={11}
-              tickLine={false}
-              domain={
-                activeMetric === "successRate"
-                  ? [0, 100]
-                  : activeMetric === "steps"
-                  ? [0, "auto"]
-                  : ["auto", "auto"]
-              }
-              tickFormatter={(value) =>
-                activeMetric === "successRate"
-                  ? `${value}%`
-                  : value
-              }
-            />
-
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "#0f172a",
-                border: "1px solid #334155",
-                borderRadius: "8px",
-                fontSize: "12px",
-              }}
-              labelStyle={{
-                color: "#94a3b8",
-              }}
-              labelFormatter={(value) =>
-                `Episode ${value}`
-              }
-              formatter={(value) => [
-                activeMetric === "successRate"
-                  ? `${Number(value).toFixed(1)}%`
-                  : Number(value).toFixed(2),
-                metric.title,
-              ]}
-            />
-
-            {activeMetric === "reward" && (
-              <ReferenceLine
-                y={0}
-                stroke="#64748b"
-                strokeDasharray="5 5"
-              />
-            )}
-
-            {activeMetric === "steps" &&
-              results.reached_goal && (
-                <ReferenceLine
-                  y={results.steps}
-                  stroke="#34d399"
-                  strokeDasharray="5 5"
-                  label={{
-                    value: "Greedy path",
-                    fill: "#34d399",
-                    fontSize: 10,
-                    position: "insideTopRight",
-                  }}
-                />
-              )}
-
-            <Area
-              type="linear"
-              dataKey={activeMetric}
-              stroke={metric.color}
-              strokeWidth={2}
-              fill={`url(#gradient-${activeMetric})`}
-              isAnimationActive={false}
-              activeDot={{ r: 4 }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Chart explanation */}
-
-      <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/40 p-3 text-xs leading-relaxed text-slate-400">
-        {metric.description}
-      </div>
-
-      <p className="mt-3 text-xs text-slate-500">
-        Showing {data.length} averaged data points
-        across {results.episode_rewards.length} episodes.
-      </p>
-
-    </section>
+    <div className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-xs">
+      Episodes {batch.firstEpisode}–{batch.episode}
+      <div>{label} {format(batch[metric], metric)}</div>
+    </div>
   );
 }
+
+// The result object stays the same while the timeline advances.
+const TrainingCharts = memo(function TrainingCharts({ results }) {
+  const data = buildChartData(results);
+  if (!data.length) return null;
+  const count = results.episode_rewards.length;
+  const recent = Math.min(count, 100);
+  function mean(values) {
+    return values.slice(-recent).reduce((total, n) => total + n, 0) / recent;
+  }
+  const summary = {
+    reward: mean(results.episode_rewards),
+    steps: mean(results.episode_steps),
+    successRate: results.success_rate,
+  };
+
+  return (
+    <section className="mr-panel mr-report">
+      <h2><Activity size={18} /> Training history</h2>
+      <p>Episodes 1–{count.toLocaleString()}. Each point summarizes up to {data[0].episode} consecutive
+        episodes. The headings summarize the last {recent} episodes.</p>
+      <div className="mr-trends">
+        {metrics.map(([key, label, color]) => (
+          <figure key={key} className="min-w-0">
+            <figcaption><span>{label}</span><strong style={{ color }}>{format(summary[key], key)}</strong></figcaption>
+            <ResponsiveContainer width="100%" height={166}>
+              <AreaChart data={data} syncId="training" margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="#303949" strokeDasharray="3 4" />
+                <XAxis dataKey="episode" minTickGap={26} tickLine={false} axisLine={false}
+                  tick={{ fontSize: 11, fill: "#a3afc2" }} />
+                <YAxis width={48} tickLine={false} axisLine={false}
+                  domain={key === "successRate" ? [0, 100] : ["auto", "auto"]}
+                  unit={key === "successRate" ? "%" : ""}
+                  tick={{ fontSize: 11, fill: "#a3afc2" }} />
+                <Tooltip content={<BatchTooltip metric={key} label={label} />} />
+                <Area type="linear" dataKey={key} name={label} stroke={color} fill={color}
+                  fillOpacity={0.09} strokeWidth={2} dot={data.length === 1} isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
+});
+
+export default TrainingCharts;

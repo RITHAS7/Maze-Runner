@@ -30,6 +30,7 @@ export function buildChartData(results) {
         successBatch.length) * 100;
 
     data.push({
+      firstEpisode: i + 1,
       episode: i + rewardBatch.length,
       reward: Number(averageReward.toFixed(2)),
       steps: Number(averageSteps.toFixed(2)),
