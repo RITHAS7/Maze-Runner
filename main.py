@@ -65,7 +65,7 @@ def step(maze,position,action,goal):
     if not moved:
         reward = -2
         done = False
-    elif position == goal:
+    elif new_pos == goal:
         reward = 10
         done = True
     else:
@@ -241,7 +241,7 @@ plt.title("Maze Runner: Learning Progress")
 plt.grid(True)
 plt.show()
 
-def get_policy(q_table, maze):
+def get_policy(q_table, maze, goal):
     policy = np.full(maze.shape, -1)
 
     for row in range(maze.shape[0]):
@@ -251,7 +251,7 @@ def get_policy(q_table, maze):
             if maze[row, col] == 1:
                 continue
 
-             if (row, col) == goal:
+            if (row, col) == goal:
                 continue
 
             state = position_to_state((row, col), maze)
@@ -303,7 +303,7 @@ def visualize_policy(maze, policy, start, goal):
     plt.show()
 
 
-policy = get_policy(q_table, maze)
+policy = get_policy(q_table, maze, goal)
 
 print("Learned policy:")
 print(policy)

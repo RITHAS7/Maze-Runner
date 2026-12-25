@@ -1,0 +1,58 @@
+export const TRAINING_PRESETS = [
+  {
+    id: "quick",
+    name: "Quick Training",
+    description: "Fast experiments on smaller mazes.",
+    params: {
+      episodes: 500,
+      max_steps: 100,
+      alpha: 0.1,
+      gamma: 0.9,
+      epsilon: 1,
+      epsilon_min: 0.05,
+      epsilon_decay: 0.99,
+    },
+  },
+  {
+    id: "balanced",
+    name: "Balanced",
+    description: "Default training configuration.",
+    params: {
+      episodes: 2000,
+      max_steps: 100,
+      alpha: 0.1,
+      gamma: 0.9,
+      epsilon: 1,
+      epsilon_min: 0.05,
+      epsilon_decay: 0.995,
+    },
+  },
+  {
+    id: "exploration",
+    name: "Deep Exploration",
+    description: "More exploration for complex mazes.",
+    params: {
+      episodes: 4000,
+      max_steps: 250,
+      alpha: 0.1,
+      gamma: 0.95,
+      epsilon: 1,
+      epsilon_min: 0.05,
+      epsilon_decay: 0.999,
+    },
+  },
+  {
+    id: "planning",
+    name: "Long-term Planning",
+    description: "Greater emphasis on distant rewards.",
+    params: {
+      episodes: 4000,
+      max_steps: 250,
+      alpha: 0.1,
+      gamma: 0.99,
+      epsilon: 1,
+      epsilon_min: 0.05,
+      epsilon_decay: 0.998,
+    },
+  },
+];
