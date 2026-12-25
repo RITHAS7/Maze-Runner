@@ -244,6 +244,9 @@ export default function App() {
               onReset={resetMaze}
               onResize={resizeMaze}
               onClear={clearMaze}
+              playbackControls={
+                <PlaybackControls animation={animation} />
+              }
               agentPosition={
                 results ? animation.agentPosition : null
               }
@@ -252,13 +255,6 @@ export default function App() {
               }
             />
           </fieldset>
-
-          {results && view === "playback" && (
-            <PlaybackControls
-              animation={animation}
-              reachedGoal={results.reached_goal}
-            />
-          )}
 
           {results && (
             <>

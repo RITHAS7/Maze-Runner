@@ -65,6 +65,13 @@ export default function usePathAnimation(path) {
     setIsPlaying(false);
   }
 
+  // Step zero is the start. Scrubbing always leaves playback paused.
+  function seek(step) {
+    if (!Number.isFinite(step)) return;
+    setIsPlaying(false);
+    setPathIndex(Math.max(0, Math.min(Math.round(step), totalSteps)));
+  }
+
   function replay() {
     setPathIndex(0);
     setIsPlaying(path.length > 1);
@@ -86,6 +93,7 @@ export default function usePathAnimation(path) {
     setSpeed,
     play,
     pause,
+    seek,
     replay,
     reset,
   };

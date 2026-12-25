@@ -244,7 +244,7 @@ input[type="range"] {
   .mr-size-label { display: flex; align-items: center; height: 35px; }
 }
 
-/* Scope range styling to training so playback keeps its own controls. */
+/* Share the slider styling without affecting other inputs. */
 .mr-setup { padding: 16px 22px 20px; --mono: ui-monospace, Consolas, monospace; }
 .mr-setup select {
   width: 100%; min-width: 0; height: 38px; padding: 0 10px;
@@ -257,15 +257,15 @@ input[type="range"] {
 .mr-field { display: grid; gap: 7px; font-weight: 500; font-size: 13px; color: #c7d2e3; }
 .mr-slider { margin: 17px 0 0; display: grid; gap: 5px; font-size: 13px; font-weight: 500; }
 .mr-slider output { font: 12px var(--mono); color: #95c4ff; }
-.mr-setup input[type=range] {
+:is(.mr-setup, .mr-playback) input[type=range] {
   display: block; width: 100%; height: 20px; appearance: none; border: none; padding: 0;
   background: linear-gradient(to right, #4e94ff var(--progress), #313a4b var(--progress)) center / 100% 4px no-repeat;
 }
-.mr-setup input[type=range]::-webkit-slider-thumb {
+:is(.mr-setup, .mr-playback) input[type=range]::-webkit-slider-thumb {
   appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #6faaff;
   border: 2px solid #c4e1ff; box-shadow: 0 1px 5px #0006;
 }
-.mr-setup input[type=range]::-moz-range-thumb {
+:is(.mr-setup, .mr-playback) input[type=range]::-moz-range-thumb {
   width: 11px; height: 11px; border-radius: 50%; background: #6faaff; border: 2px solid #c4e1ff;
 }
 .mr-advanced { margin-top: 15px; border-top: 1px solid var(--line); }
@@ -273,9 +273,53 @@ input[type="range"] {
 .mr-advanced summary::-webkit-details-marker { display: none; }
 .mr-advanced[open] summary svg { transform: rotate(180deg); }
 @media (pointer: coarse) {
-  .mr-setup input[type=range] { height: 32px; }
+  :is(.mr-setup, .mr-playback) input[type=range] { height: 32px; }
   .mr-advanced summary { min-height: 44px; }
 }
 @media (forced-colors: active) {
-  .mr-setup input[type=range] { appearance: auto; }
+  :is(.mr-setup, .mr-playback) input[type=range] { appearance: auto; }
+}
+
+/* Leave enough room for the timeline even on a narrow phone. */
+.mr-playback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 16px;
+  color: #c7d2e3;
+}
+.mr-playback button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.mr-playback button:enabled:hover { background: #242d3b; color: white; }
+.mr-playback input { flex: 1 1 0; min-width: 0; cursor: pointer; }
+.mr-step-count {
+  font: 12px ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+  text-align: right;
+}
+.mr-playback select {
+  min-height: 36px;
+  background: #10151e;
+  color: #f0f4fb;
+  border: 1px solid #333d50;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mr-playback :disabled { opacity: .48; cursor: not-allowed; }
+@media (max-width: 500px) {
+  .mr-playback { padding-inline: 9px; gap: 4px; }
+  .mr-playback select { padding-inline: 3px; }
+}
+@media (max-width: 410px) {
+  .mr-playback { flex-wrap: wrap; }
+  .mr-playback input { order: 1; flex-basis: 100%; }
+  .mr-step-count { margin-left: auto; margin-right: 6px; }
 }

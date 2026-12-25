@@ -77,6 +77,7 @@ export default function MazeGrid({
   onSelect,
   agentPosition = null,
   visitedCells = [],
+  playbackControls,
 }) {
   const [sizing, setSizing] = useState(false);
   const [rows, setRows] = useState(maze.length);
@@ -300,12 +301,7 @@ export default function MazeGrid({
         </>
       )}
 
-      {playback && (
-        <div className="mr-view-info">
-          <span>Greedy evaluation · ε = 0</span>
-          <span>Step {Math.max(0, visitedCells.length - 1)} / {Math.max(0, results.path.length - 1)}</span>
-        </div>
-      )}
+      {playback && playbackControls}
       {inspecting && (
         <div className="mr-view-info">
           {range ? (
@@ -391,7 +387,14 @@ export default function MazeGrid({
           </>
         )}
         {playback && (
-          <span>Use the playback controls below. Switch to Editor to change the maze.</span>
+          <>
+            <span>Greedy evaluation · ε = 0</span>
+            <strong role="status">
+              {visitedCells.length < results.path.length
+                ? "Drag the timeline to inspect a step"
+                : results.reached_goal ? "Goal reached" : "Goal missed"}
+            </strong>
+          </>
         )}
         {inspecting && (
           <>
