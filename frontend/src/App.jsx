@@ -288,7 +288,7 @@ export default function App() {
             problem={problem}
           />
           {results && (
-            <StatsCards results={results} settingsChanged={settingsChanged} distance={distance} />
+            <StatsCards results={results} settingsChanged={settingsChanged} />
           )}
         </aside>
 

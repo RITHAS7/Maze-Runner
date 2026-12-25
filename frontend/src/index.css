@@ -414,11 +414,6 @@ input[type="range"] {
   border-width: 1px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere;
 }
 .mr-notice svg { flex: none; }
-.mr-efficiency {
-  display: flex; align-items: center; justify-content: space-between;
-  color: var(--dim); margin-top: 10px; font-size: 13px;
-}
-.mr-efficiency strong { color: #95c4ff; }
 .mr-views button:focus-visible { outline-offset: -4px; border-radius: 6px; }
 .mr-advanced summary:hover { color: white; }
 .mr-setup progress { accent-color: var(--accent); }
