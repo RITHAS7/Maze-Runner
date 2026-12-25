@@ -1,11 +1,17 @@
 # Python
-__pycache__/
-*.py[cod]
-
-# Virtual environments
 .venv/
-venv/
+__pycache__/
+*.pyc
 
-frontendcopy/
+# Frontend
+node_modules/
+dist/
 
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.zip
 *.patch
