@@ -56,6 +56,10 @@ export default function App() {
 
   const [view, setView] = useState("editor");
   const [selectedCell, setSelectedCell] = useState(null);
+  // Keep the previous run visible while configuring the next experiment.
+  const [trainedParams, setTrainedParams] = useState(null);
+  const settingsChanged = Boolean(results && trainedParams &&
+    Object.keys(params).some((key) => params[key] !== trainedParams[key]));
   const inspecting = view === "heatmap" || view === "policy";
 
   const animation = usePathAnimation(
@@ -162,14 +166,11 @@ export default function App() {
     if (loading) return;
 
     setParams(updater);
-    invalidateResults();
+    setError(null);
   }
 
   function resetParams() {
-    if (loading) return;
-
-    setParams({ ...DEFAULT_PARAMS });
-    invalidateResults();
+    updateParams({ ...DEFAULT_PARAMS });
   }
 
   // Both the header and the settings panel use the same validation rules.
@@ -197,6 +198,7 @@ export default function App() {
 
       const data = await trainAgent(payload);
 
+      setTrainedParams({ ...params });
       setResults(data);
       setSelectedCell(start);
       setView("playback");
@@ -260,6 +262,11 @@ export default function App() {
 
           {results && (
             <>
+              {settingsChanged && (
+                <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-200">
+                  Showing the previous run. Train again to apply the new settings.
+                </p>
+              )}
               <TrainingStatus results={results} />
               <StatsCards results={results} />
             </>
@@ -275,6 +282,7 @@ export default function App() {
             setParams={updateParams}
             onReset={resetParams}
             loading={loading}
+            settingsChanged={settingsChanged}
             workload={workload}
             problem={problem}
           />
