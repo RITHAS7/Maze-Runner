@@ -1,194 +1,94 @@
-# Maze Runner 2.0
+# Maze Runner
 
-An interactive reinforcement learning playground that allows users to design custom mazes, train Q-learning agents and visualize learned navigation strategies.
+[**Try the live demo**](https://maze-runner-rithas.onrender.com/) · [Run with Docker](#run-with-docker) · [Explore the learning code](backend/agent.py)
 
-The reinforcement learning algorithm is implemented from scratch using Python and NumPy.
+Draw a maze, train a Q-learning agent, then select any open cell to see why it chose a move. I implemented tabular Q-learning from scratch in Python and NumPy and built a React interface to explore the learned values.
 
-## Features
+![An eight-move route through the default maze and the four action values at row 1, column 1](docs/learned-route.svg)
 
-- Interactive maze editor with customizable dimensions, walls, start and goal positions
-- BFS-based maze solvability validation
-- Tabular Q-learning implemented from scratch
-- Adjustable hyperparameters and training presets
-- Animated greedy evaluation with playback controls
-- Q-value heatmaps and learned policy visualization
-- Interactive state-action value inspector
-- Training reward, episode length and success rate graphs
-- Responsive web interface
+## Try an experiment
 
-## How the Agent Learns
+1. Keep the default 5 × 5 maze and select **Train agent**. Watch **Playback** to see how the agent navigates without random exploration.
+2. Open **Heatmap** and select row 1, column 1. Compare the four action values in the state inspector. Switch to **Policy** to see which move won.
+3. In **Editor**, draw a wall immediately to the right of the start. The cell below the start is already blocked, so the maze becomes unsolvable. Select **Undo** to reopen the route.
 
-The maze is modeled as a reinforcement learning environment.
+The demo may take a moment to wake up after inactivity.
 
-- **States:** Positions within the maze
-- **Actions:** Up, Down, Left and Right
-- **Policy:** Epsilon-greedy during training and greedy during evaluation
-- **Learning algorithm:** Tabular Q-learning
+<!-- gallery -->
 
-### Reward System
+## What the agent learned
 
-| Event | Reward |
-|---|---:|
-| Valid non-terminal movement | -1 |
-| Invalid movement | -2 |
-| Reaching the goal | +10 |
+In one live run with the Balanced preset, the agent trained for 2,000 episodes. It reached the goal in all of the last 100 training episodes, averaging 8.42 steps and a reward of 2.40. In a separate greedy evaluation it reached the goal in **8 steps** for a **reward of 3**.
 
-The agent updates its Q-table using the Bellman-based Q-learning update:
+Eight moves is optimal here. The goal is four rows down and four columns across, so any route needs at least eight moves. Seven ordinary moves cost one point each and the final move earns ten.
 
-```text
-Q(s,a) = Q(s,a) + alpha * [r + gamma * max Q(s',a') - Q(s,a)]
-```
+**Why can training succeed while playback fails?** During training, the agent sometimes tries a random action. That can get it out of a loop. Playback sets ε to zero, so a poor policy can keep returning to the same cells. Results vary across runs.
 
-For terminal transitions, the future reward contribution is zero.
+## How learning works
 
-### Training and Evaluation
+Breadth-first search checks whether a route exists. The agent learns its own route through trial and error. Each cell has a row in the Q-table with one value for each action (up, down, left and right). A collision costs two points and leaves the agent in place.
 
-During training, the agent balances exploration and exploitation using an epsilon-greedy strategy.
+After taking action $a$ in state $s$, the agent updates one entry.
 
-During evaluation, it selects actions greedily from the learned Q-table.
+$$
+Q(s,a) \leftarrow Q(s,a) + \alpha \left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\right]
+$$
 
-A high training success rate does not necessarily guarantee successful greedy evaluation, since exploration can help the agent escape poorly learned policies.
+The learning rate $\alpha$ controls how much of the correction to apply. The discount factor $\gamma$ controls how much future rewards matter. At the goal, the future term is zero.
 
-## Technology Stack
+For example, a move straight into the goal is worth +10. With $\gamma = 0.9$, a normal move leading to that cell has a target of $-1 + 0.9 \times 10 = 8$. The heatmap shows the largest learned Q-value in each cell. Policy arrows show which action achieves it.
 
-| Layer | Technology |
-|---|---|
-| Machine Learning | Python, NumPy |
-| Backend | FastAPI, Pydantic |
-| Frontend | React, Vite |
-| Styling | Tailwind CSS |
-| Data Visualization | Recharts |
-| Icons | Lucide React |
+## Run with Docker
 
-
-## Architecture
-
-```text
-React Frontend
-      |
-      | REST API / JSON
-      v
-FastAPI Backend
-      |
-      v
-Maze Validation (BFS)
-      |
-      v
-Q-learning Engine
-      |
-      v
-Training Metrics and Greedy Evaluation
-```
-
-## Project Structure
-
-```text
-maze-runner/
-├── backend/
-│   ├── environment.py
-│   ├── agent.py
-│   ├── train.py
-│   ├── evaluate.py
-│   ├── engine.py
-│   ├── validation.py
-│   ├── schemas.py
-│   ├── main.py
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── constants/
-│   │   ├── hooks/
-│   │   ├── services/
-│   │   └── utils/
-│   └── package.json
-├── tests/
-└── README.md
-```
-
-## Running Locally
-
-### Backend
-
-From the project root:
+Install Docker with BuildKit and run these commands from a terminal.
 
 ```bash
-python -m venv .venv
+git clone https://github.com/RITHAS7/Maze-Runner.git
+cd Maze-Runner
+docker build -f deploy/maze.Dockerfile -t maze-runner:1.0 .
+docker run --rm -p 127.0.0.1:10000:10000 maze-runner:1.0
+```
+
+Open [Maze Runner](http://127.0.0.1:10000), [API docs](http://127.0.0.1:10000/api/docs) or the [health check](http://127.0.0.1:10000/healthz). Press Ctrl+C to stop the container.
+
+The [Dockerfile](deploy/maze.Dockerfile) builds the React frontend with Node.js 24. The Python 3.12 image serves the compiled site and mounts FastAPI under `/api`. Render uses the repository root as the build context and [serve.py](deploy/serve.py) reads the port from `PORT`.
+
+## Develop locally
+
+From the repository root, start FastAPI in one terminal.
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt
+python -m pip install -r backend/requirements.txt
 python -m uvicorn backend.main:app --reload
 ```
 
-The backend runs at http://127.0.0.1:8000.
-
-API documentation is available at http://127.0.0.1:8000/docs.
-
-### Frontend
-
-In a separate terminal:
+In another terminal, start Vite from the repository root.
 
 ```bash
 cd frontend
-npm install
-```
-
-Create a `.env` file inside the frontend directory:
-
-```env
-VITE_API_URL=http://127.0.0.1:8000
-```
-
-Start the frontend:
-
-```bash
+npm ci
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open [the development site](http://localhost:5173). The frontend defaults to `http://127.0.0.1:8000`. Set `VITE_API_URL` in `frontend/.env` to use a different API.
 
-## API Endpoints
+| Task | Local FastAPI | Docker and Render |
+| --- | --- | --- |
+| Check maze solvability | `POST /validate` | `POST /api/validate` |
+| Train and evaluate | `POST /train` | `POST /api/train` |
+| Explore request schemas | `/docs` | `/api/docs` |
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | / | Backend health check |
-| POST | /validate | Validate maze and solvability |
-| POST | /train | Train and evaluate a Q-learning agent |
-
-## Testing
+Run the backend tests from the root with the virtual environment active.
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Limitations
+## Where to look in the code
 
-- Larger mazes may require additional training and exploration.
-- Training outcomes vary because of stochastic action selection.
-- The learned policy is not guaranteed to produce an optimal path.
-- Training is limited to one million potential environment steps per request.
-- The application uses tabular reinforcement learning rather than deep reinforcement learning.
-
-## Learning Outcomes
-
-This project explores:
-
-- Markov decision processes
-- Reward engineering
-- Temporal difference learning
-- Exploration versus exploitation
-- Bellman-based Q-learning updates
-- Hyperparameter experimentation
-- Policy evaluation and interpretability
-- Integration of machine learning models into web applications
-
-## Future Improvements
-
-- Procedural maze generation
-- Comparison with classical pathfinding algorithms
-- SARSA and other reinforcement learning algorithms
-- Experiment history and reproducible random seeds
-- Deep Q-learning for larger environments
-
-## Author
-
-Developed as a hands-on machine learning and reinforcement learning project.
+- [Environment](backend/environment.py) handles movement, collisions and rewards.
+- [Training](backend/train.py) and [evaluation](backend/evaluate.py) separate exploration from greedy playback.
+- [Validation](backend/validation.py) checks the maze before training.
+- [React components](frontend/src/components) render the editor, playback, inspector and Recharts graphs.
