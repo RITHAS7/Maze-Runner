@@ -29,21 +29,13 @@ export function getValueRange(maze, stateValues, goal) {
 }
 
 export function getHeatmapColor(value, min, max) {
-  if (value === 0) {
-    return "#1e293b";
-  }
-
-  if (value > 0) {
-    const intensity = max > 0 ? value / max : 0;
-
-    return `hsl(145, ${35 + intensity * 40}%, ${
-      18 + intensity * 20
-    }%)`;
-  }
-
-  const intensity = min < 0 ? value / min : 0;
-
-  return `hsl(0, ${35 + intensity * 40}%, ${
-    18 + intensity * 20
-  }%)`;
+  // Scale each sign separately so zero stays neutral on every maze.
+  const amount = value < 0 && min < 0 ? value / min :
+    value > 0 && max > 0 ? value / max : 0;
+  const neutral = [35, 43, 60];
+  const end = value < 0 ? [154, 52, 79] : [6, 114, 106];
+  const rgb = neutral.map((channel, i) =>
+    Math.round(channel + amount * (end[i] - channel))
+  );
+  return "rgb(" + rgb.join(", ") + ")";
 }

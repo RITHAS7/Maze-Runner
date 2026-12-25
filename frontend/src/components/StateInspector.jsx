@@ -72,7 +72,7 @@ export default function StateInspector({
     !isValidAction(bestAction);
 
   return (
-    <div className="mt-6 rounded-xl border border-slate-700 bg-slate-950/40 p-5">
+    <div className="mr-panel p-4">
       <div className="mb-5 flex items-center gap-2">
         <Search
           size={18}
@@ -86,7 +86,7 @@ export default function StateInspector({
 
       {/* State information */}
 
-      <div className="mb-6 grid grid-cols-3 gap-3">
+      <div className="mb-5 flex flex-wrap justify-between gap-2">
         {[
           ["Position", `(${row}, ${col})`],
           ["State Index", stateIndex],
@@ -94,13 +94,13 @@ export default function StateInspector({
         ].map(([label, value]) => (
           <div
             key={label}
-            className="rounded-lg bg-slate-800/60 p-3"
+            className="rounded-lg bg-slate-800/60 p-2"
           >
             <p className="text-xs text-slate-400">
               {label}
             </p>
 
-            <p className="mt-1 font-mono text-sm font-semibold">
+            <p className="mt-1 font-mono text-xs font-semibold">
               {value}
             </p>
           </div>
@@ -214,8 +214,7 @@ export default function StateInspector({
       {tiedActions > 1 && (
         <div className="mt-3 rounded-lg border border-slate-700 p-3 text-xs text-slate-400">
           {tiedActions} actions share the highest
-          Q-value. Evaluation uses deterministic
-          tie-breaking.
+          Q-value. The policy displays one of the tied actions.
         </div>
       )}
 

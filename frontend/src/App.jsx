@@ -8,7 +8,7 @@ import TrainingCharts from "./components/TrainingCharts";
 import TrainingStatus from "./components/TrainingStatus";
 import PlaybackControls from "./components/PlaybackControls";
 import usePathAnimation from "./hooks/usePathAnimation";
-import AgentIntelligence from "./components/AgentIntelligence";
+import StateInspector from "./components/StateInspector";
 
 
 import {
@@ -54,13 +54,25 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const [view, setView] = useState("editor");
+  const [selectedCell, setSelectedCell] = useState(null);
+  const inspecting = view === "heatmap" || view === "policy";
+
   const animation = usePathAnimation(
     results?.path ?? EMPTY_PATH
   );
 
   const chartData = buildChartData(results);
 
+  function changeView(next) {
+    if (loading || next === view || (!results && next !== "editor")) return;
+    if (view === "playback") animation.pause();
+    setView(next);
+  }
+
   function invalidateResults() {
+    setView("editor");
+    setSelectedCell(null);
     setResults(null);
     setError(null);
   }
@@ -171,8 +183,7 @@ export default function App() {
   async function handleTrain() {
     if (loading || problem) return;
 
-    setError(null);
-    setResults(null);
+    invalidateResults();
 
     setLoading(true);
 
@@ -187,6 +198,8 @@ export default function App() {
       const data = await trainAgent(payload);
 
       setResults(data);
+      setSelectedCell(start);
+      setView("playback");
 
       console.log("Training results:", data);
     } catch (err) {
@@ -212,6 +225,11 @@ export default function App() {
 
             <MazeGrid
               key={maze.length + "x" + maze[0].length}
+              view={view}
+              onViewChange={changeView}
+              results={results}
+              selectedCell={selectedCell}
+              onSelect={setSelectedCell}
               canUndo={!loading && history.past.length > 0}
               canRedo={!loading && history.future.length > 0}
               onHistory={changeHistory}
@@ -233,7 +251,7 @@ export default function App() {
             />
           </fieldset>
 
-          {results && (
+          {results && view === "playback" && (
             <PlaybackControls
               animation={animation}
               reachedGoal={results.reached_goal}
@@ -248,7 +266,10 @@ export default function App() {
           )}
         </div>
 
-        <aside className="min-w-0" aria-label="Training settings">
+        <aside className="min-w-0 space-y-4" aria-label="Agent and training settings">
+          {inspecting && results && (
+            <StateInspector results={results} selectedCell={selectedCell} />
+          )}
           <TrainingControls
             params={params}
             setParams={updateParams}
@@ -262,7 +283,6 @@ export default function App() {
         {results && (
           <div className="col-span-full min-w-0 space-y-5">
             <TrainingCharts data={chartData} results={results} />
-            <AgentIntelligence results={results} />
           </div>
         )}
       </main>
